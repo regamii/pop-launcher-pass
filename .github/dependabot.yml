@@ -1,0 +1,35 @@
+# Keeps Cargo crates and GitHub Actions current. Nix flake inputs aren't
+# supported by Dependabot; .github/workflows/update-flake-lock.yml covers them.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    # PR titles and commits as Conventional Commits ("chore(deps): bump …"):
+    # the PR-title check requires it, and they read well in release notes.
+    commit-message:
+      prefix: "chore(deps)"
+    # Minor and patch updates together in one PR; each major version bump gets
+    # its own PR, since those can break things. CI's msrv job catches updates
+    # that need a newer Rust than `rust-version` in Cargo.toml.
+    groups:
+      cargo:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    # Actions are pinned to commit SHAs with the release in a comment
+    # (`@<sha> # v7.0.1`); Dependabot updates the SHA and the comment together.
+    ignore:
+      # Has no releases to follow: pinned to a commit of its master branch,
+      # with the Rust version passed as `toolchain:`. Bumped by hand.
+      - dependency-name: dtolnay/rust-toolchain
+    groups:
+      actions:
+        patterns: ["*"]

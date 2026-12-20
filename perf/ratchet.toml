@@ -1,0 +1,22 @@
+# Performance ceilings for `make perf-ratchet` (scripts/perf-ratchet.sh).
+# Ratchet: `make perf-baseline` only ever lowers them; raise one by hand,
+# with the reason in the commit message.
+bytes.release_binary = 1695672
+instructions.filter_10k.empty = 246
+instructions.filter_10k.fuzzy = 3752272
+instructions.filter_10k.one_term = 593436
+instructions.filter_10k.two_terms = 9967736
+instructions.index_refresh_unchanged.n2000 = 6473
+instructions.keystroke.n10000 = 720464
+instructions.keystroke.n150 = 154823
+instructions.parse_login = 1308
+instructions.parse_query = 136
+instructions.serve.one_search = 163481
+syscalls.cold.dirread = 22
+syscalls.cold.open = 11
+syscalls.cold.readlink = 0
+syscalls.cold.stat = 13
+syscalls.warm.dirread = 0
+syscalls.warm.open = 0
+syscalls.warm.readlink = 0
+syscalls.warm.stat = 13

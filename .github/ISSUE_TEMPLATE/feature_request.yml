@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea for the plugin.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do that you can't now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could the plugin help?
+  - type: markdown
+    attributes:
+      value: >-
+        The plugin stays read-only: it never adds, edits or removes entries in
+        your store.

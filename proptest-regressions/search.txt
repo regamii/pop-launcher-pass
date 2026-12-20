@@ -1,0 +1,11 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 79f058dac8631cc2d7d8bfff153228baf294b65da0c97a7e1443c882be3d70b2 # shrinks to es = ["-"], query = ""
+cc 1af8d283861aedc3a7d435164fc0a34cc51aef882188396653a3e2febeaf76a6 # shrinks to es = ["ÖÖI"], query = " ö"
+cc 7e2948c176d67b0926c5ca1c3d7af03cf0d5acbae896237dd1aba8d65e4d17e5 # shrinks to es = ["AÖ", " ÖA"], query = "ö"
+cc 3a379cd71fb5861d921702df1e5fb03974d948f2a66c88a79dcc683aa6f7e3d7 # shrinks to name = "z/", query = "/"
+cc 5a5aae9267b0625e04ea57f15e09dbe3174f7dd43d807ee5fada530dece83247 # shrinks to es = ["aaX", "a-X"], query = "ax"

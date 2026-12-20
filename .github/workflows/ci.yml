@@ -1,0 +1,186 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or PR makes an older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Smaller, more cacheable build artifacts; incremental builds don't help a
+  # one-off CI build.
+  CARGO_INCREMENTAL: 0
+  # Use the toolchain each job sets up. Without this, rust-toolchain.toml
+  # (meant for local development) makes every job, even `deny`, download
+  # rust-src, rust-analyzer and llvm-tools, and would silently turn the msrv
+  # job back into a stable build.
+  RUSTUP_TOOLCHAIN: stable
+
+# Read-only token: CI only reads the repository. Jobs needing more say so.
+permissions:
+  contents: read
+
+# Actions are pinned to a commit SHA (a tag can be moved to point at other
+# code); the comment names the release, which Dependabot uses to update both.
+# dtolnay/rust-toolchain has no releases: its SHA is bumped by hand.
+#
+# Every step's command is a Makefile target (`run: make <target>`), so each
+# job can be reproduced locally with the same command. Jobs that need the
+# pinned Nix environment run their step in it via `shell:`.
+#
+# Caching: each Cargo job has its own Swatinem/rust-cache (dependencies in
+# ~/.cargo and target/). They can't be shared: clippy metadata, test builds,
+# instrumented coverage builds, Rust 1.89 and the Nix toolchain all produce
+# different artifacts. Caches are only saved from main; PRs and Dependabot
+# branches read them without filling the repository's cache quota.
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # rustfmt, clippy, and shellcheck (preinstalled on GitHub's runners).
+      - run: make lint
+
+  test:
+    # Every unit, integration and allocation-budget test, run once under
+    # coverage instrumentation; fails below COVERAGE_FLOOR (Makefile).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-llvm-cov
+      - run: make coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-report
+          path: target/llvm-cov/html
+
+  perf:
+    # Deterministic performance ratchet: instruction counts (Valgrind) and
+    # syscalls per search against the ceilings in perf/ratchet.toml. Runs with
+    # the toolchain pinned by flake.lock, the same one used locally, because
+    # instruction counts depend on the compiler.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            keep-env-derivations = true
+            keep-outputs = true
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 6G
+          save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: nix-${{ hashFiles('flake.nix', 'flake.lock') }}
+          # gungraun-runner, installed by make into target/tools.
+          cache-directories: target/tools
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - shell: nix develop .#e2e -c bash -e {0}
+        run: make perf-ratchet
+      # Callgrind profiles of every benchmark, to compare a CI count with a
+      # local one function by function (callgrind_annotate) when they differ.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: callgrind-profiles
+          path: target/gungraun/**/callgrind.*.out
+          retention-days: 14
+
+  msrv:
+    # Keeps `rust-version` in Cargo.toml honest.
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: "1.89"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The toolchain changes only deliberately, together with `rust-version`.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.89"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: make test
+
+  e2e:
+    # Real pass, gpg, pass-otp, D-Bus and pop-launcher, from the flake's
+    # `e2e` shell: the same environment as `nix develop .#e2e -c make e2e`.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          # Keep the dev shell's inputs alive, so the cache below doesn't
+          # garbage-collect them before saving.
+          extra_nix_config: |
+            keep-env-derivations = true
+            keep-outputs = true
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 6G
+          save: ${{ github.ref == 'refs/heads/main' }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The Nix toolchain, not the runner's, builds here.
+          key: nix-${{ hashFiles('flake.nix', 'flake.lock') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - shell: nix develop .#e2e -c bash -e {0}
+        run: make e2e
+
+  deny:
+    # RustSec advisories, licenses, duplicate crates and crate sources
+    # (policy in deny.toml).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-deny
+      - run: make deny
+
+  test-arm:
+    # The tests on arm64 (aarch64). Coverage, e2e and the perf ratchet stay
+    # on x86_64: instruction counts differ between architectures. GitHub's
+    # arm64 runners are free for public repositories only, so while the
+    # repository is private this job is skipped.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: make test

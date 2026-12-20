@@ -1,0 +1,6 @@
+# Vulnerabilities go to private reporting, not public issues (SECURITY.md).
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/regamii/pop-launcher-pass/security/advisories/new
+    about: Privately, as described in SECURITY.md. Please don't open a public issue.

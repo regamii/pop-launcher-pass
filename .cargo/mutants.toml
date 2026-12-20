@@ -1,0 +1,36 @@
+# cargo-mutants configuration (`make mutants`). Mutation testing changes the
+# code one small way at a time (a `+` becomes `-`, a function returns a
+# default, ...) and checks that some test fails. A mutant no test catches is a
+# gap in the tests.
+#
+# Exclusions below are mutants that cannot change observable behaviour
+# (equivalent mutants). Each one says why; anything else that survives is a
+# missing test, and `make mutants` fails on it.
+
+# Unit, integration and budget tests; the e2e and system suites need the
+# `nix develop .#e2e` environment and run in CI separately.
+test_tool = "cargo"
+additional_cargo_args = ["--locked"]
+
+# Equivalent mutants, matched by the description cargo-mutants gives them
+# (`cargo mutants --list`), without line numbers so edits elsewhere don't
+# break the match.
+exclude_re = [
+    # More than MAX_RESULTS hits vs at least MAX_RESULTS: with exactly that
+    # many, selecting the best MAX_RESULTS of them keeps them all either way.
+    "replace > with >= in rank_matches",
+    # select_nth_unstable(MAX_RESULTS / 1) instead of (MAX_RESULTS - 1): the
+    # MAX_RESULTS kept after truncating are the same best ones either way.
+    "replace - with / in rank_matches",
+    # Resuming the scan on an entry's NUL separator instead of just past it:
+    # a term never contains NUL, so it can't match there.
+    "replace \\+ with \\* in collect_substring_hits",
+    # Always taking name_len's slow path (measuring the name): same length.
+    "replace match guard span.display == SAME_AS_LOWER with false in StoreIndex::name_len",
+    # Galloping by +2 instead of doubling the step: finds the same entry,
+    # only with more steps.
+    "replace \\*= with \\+= in StoreIndex::entry_at",
+    # Files whose name is exactly the extension (".gpg") start with "." and
+    # are skipped before this length check, so > and >= never differ.
+    "replace > with >= in Walker<'_>::walk",
+]

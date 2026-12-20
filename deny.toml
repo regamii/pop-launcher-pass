@@ -1,0 +1,34 @@
+# cargo-deny policy (`make deny`): known vulnerabilities, licenses, duplicate
+# crates and where crates may come from. https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+# Only the platforms the plugin runs on: notify-rust's Windows and macOS
+# backends never get built, so their crates don't count.
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+[advisories]
+# RustSec advisories fail the check, unmaintained crates and yanked versions
+# included.
+unmaintained = "all"
+yanked = "deny"
+
+[licenses]
+# Licenses compatible with distributing this crate under Apache-2.0. A crate
+# offering a choice (`MIT OR Apache-2.0`) only needs one of these.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "Unicode-3.0", # unicode-ident: Unicode data tables
+]
+confidence-threshold = 0.9
+
+[bans]
+# Two versions of one crate cost build time and binary size; worth knowing
+# about, but often out of our hands (dependencies pick their own versions).
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+# crates.io only: no other registries, no git dependencies.
+unknown-registry = "deny"
+unknown-git = "deny"

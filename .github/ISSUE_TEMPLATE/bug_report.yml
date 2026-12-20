@@ -1,0 +1,51 @@
+name: Bug report
+description: Something doesn't work as the README describes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thanks for reporting. Entry names can be private: replace them with
+        made-up ones in anything you paste here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Type `p:bank` in the launcher
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: Output of `~/.local/share/pop-launcher/plugins/pass/pop-launcher-pass --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and desktop
+      placeholder: Pop!_OS 24.04, COSMIC
+    validations:
+      required: true
+  - type: input
+    id: manager
+    attributes:
+      label: Password manager
+      placeholder: pass 1.7.4 (or passage, ...)
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        Set `log = true` in ~/.config/pop-launcher-pass/config.toml, reproduce
+        the problem, and paste ~/.local/state/pop-launcher/pass.log.
+      render: text

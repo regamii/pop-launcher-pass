@@ -1,0 +1,12 @@
+# Sections of the release notes GitHub generates from the pull requests merged
+# since the previous release (see .github/workflows/release.yml). A PR lands in
+# the first section whose labels it has; Dependabot and the flake.lock update
+# label theirs `dependencies`.
+changelog:
+  categories:
+    - title: Changes
+      labels: ["*"]
+      exclude:
+        labels: [dependencies]
+    - title: Dependencies
+      labels: [dependencies]
