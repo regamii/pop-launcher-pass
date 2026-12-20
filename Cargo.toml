@@ -1,0 +1,50 @@
+[package]
+name = "pop-launcher-pass"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "pop-launcher / cosmic-launcher plugin for pass, the standard Unix password manager"
+license = "Apache-2.0"
+readme = "README.md"
+keywords = ["pop-launcher", "cosmic", "pass", "password-store"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+notify-rust = "4.19.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"
+zeroize = "1.9.2"
+
+[dev-dependencies]
+allocation-counter = "0.8.1"
+divan = "0.1.21"
+proptest = "1.12.0"
+tempfile = "3.27.0"
+zbus = "6.8"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# Invariants enforced by the compiler rather than by convention.
+[lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# stdout is the JSON IPC stream; diagnostics go through `log!`.
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+todo = "deny"
+# Panics in a launcher plugin are silent failures for the user. Tests may
+# unwrap (see clippy.toml).
+unwrap_used = "deny"
+expect_used = "deny"
+
+[[bench]]
+name = "core"
+harness = false

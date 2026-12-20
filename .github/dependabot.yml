@@ -1,0 +1,23 @@
+# Keeps Cargo crates and GitHub Actions current. Nix flake inputs aren't
+# supported by Dependabot; .github/workflows/update-flake-lock.yml covers them.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    # Minor and patch updates together in one PR; each major version bump gets
+    # its own PR, since those can break things. CI's msrv job catches updates
+    # that need a newer Rust than `rust-version` in Cargo.toml.
+    groups:
+      cargo:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

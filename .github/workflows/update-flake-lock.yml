@@ -1,0 +1,23 @@
+name: Update flake.lock
+
+# Dependabot doesn't handle Nix flake inputs (nixpkgs, rust-overlay); this
+# opens a weekly PR updating them instead. It also runs on demand.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - uses: DeterminateSystems/update-flake-lock@v29
+        with:
+          pr-title: "Update flake.lock"
+          pr-labels: dependencies

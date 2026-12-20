@@ -1,0 +1,13 @@
+(
+    name: "Pass",
+    description: "Syntax: pass <query>  |  pass gen <path>\nCopy passwords from the password store",
+    query: (
+        regex: "^pass\\s+.*",
+        help: "pass ",
+        isolate: true,
+        no_sort: true,
+    ),
+    bin: (path: "pop-launcher-pass"),
+    icon: Name("dialog-password-symbolic"),
+    history: false,
+)

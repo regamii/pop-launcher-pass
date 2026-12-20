@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      # The [lints] table in Cargo.toml makes these the project's rules,
+      # including "nothing prints to stdout" and "no unwrap outside tests".
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      # Includes tests/alloc_budget.rs: the deterministic performance gate.
+      - run: cargo test --locked
+      # Benchmarks aren't run in CI (timing is noisy there), but they must
+      # keep compiling.
+      - run: cargo bench --locked --no-run
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      # Fails below COVERAGE_FLOOR (Makefile); warns when it should be raised.
+      - run: make coverage
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-report
+          path: target/llvm-cov/html
+
+  e2e:
+    # Real pass, gpg, pass-otp, D-Bus and pop-launcher, from the flake's
+    # `e2e` shell: the same environment as `nix develop .#e2e -c make e2e`.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix develop .#e2e -c make e2e
+
+  msrv:
+    # Keeps the `rust-version` in Cargo.toml honest.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.89
+      - run: cargo test --locked
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@cargo-audit
+      - run: cargo audit
