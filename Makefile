@@ -33,12 +33,12 @@ SHARD ?=
 #
 # A `## description` after a target is what `make help` shows for it.
 
-.PHONY: all help build test lint deny mutants bench coverage e2e perf-ratchet perf-baseline dist dist-check release-check checksums install uninstall clean smoke
+.PHONY: all help build test lint deny mutants bench coverage e2e perf-ratchet perf-baseline dist dist-check release-check checksums release-publish install uninstall clean smoke
 
 all: build ## Build the release binary (the default)
 
 help: ## List the targets with what they do
-	@awk 'BEGIN { FS = ":.*## " } /^[a-z0-9][a-z0-9-]*:.*## / { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk 'BEGIN { FS = ":.*## " } /^[a-z0-9][a-z0-9-]*:.*## / { printf "  %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 build: ## Build the release binary
 	cargo build --locked --release
@@ -93,6 +93,11 @@ release-check: ## Check the release tag (TAG=vX.Y.Z, or the CI tag) against Carg
 
 checksums: ## SHA256SUMS for the release archives in target/dist
 	cd target/dist && sha256sum -- *.tar.gz >SHA256SUMS
+
+# Releases are immutable once published, so CI creates them as drafts with
+# all files attached and publishes them last (.github/workflows/release.yml).
+release-publish: ## Publish the drafted release for the tag (TAG=vX.Y.Z, or the CI tag)
+	gh release edit "$(or $(TAG),$(GITHUB_REF_NAME))" --draft=false
 
 bench: ## Timing and allocation numbers for the hot paths (benches/core.rs)
 	cargo bench --locked --bench core

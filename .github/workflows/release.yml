@@ -7,6 +7,11 @@ name: Release
 # Run by hand (workflow_dispatch) it is a dry run: the archives are built and
 # kept as workflow artifacts, nothing is published.
 #
+# Releases are immutable (a repository setting): once published, their files
+# and tag can't change. So the release is created as a draft with every file
+# attached, and published as the last step; a failure before that leaves only
+# a draft, never a half-uploaded release.
+#
 # Steps run Makefile targets only, as in CI; actions are pinned to commit SHAs
 # (see ci.yml).
 on:
@@ -54,7 +59,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
-      # Create the release and upload its files.
+      # Create the release, upload its files and publish it.
       contents: write
       # Sign the build provenance attestations (Sigstore, via OIDC).
       id-token: write
@@ -76,9 +81,13 @@ jobs:
           subject-path: target/dist/*.tar.gz
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
+          draft: true
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
           files: |
             target/dist/*.tar.gz
             target/dist/SHA256SUMS
+      - run: make release-publish
+        env:
+          GH_TOKEN: ${{ github.token }}
