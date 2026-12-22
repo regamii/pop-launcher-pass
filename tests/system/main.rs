@@ -2,8 +2,8 @@
 //!
 //! Each test closes one gap left by the unit, integration and e2e suites,
 //! named in its `/// Gap:` line, and must not re-test anything those suites
-//! already check. Before adding a test here, check the "gap → test" list in
-//! the README.
+//! already check. Before adding a test here, read the `/// Gap:` lines of
+//! the tests already in this suite.
 //!
 //! Like the e2e suite, everything runs against real tools: a real Wayland
 //! compositor (headless sway) and X server (Xvfb) for the clipboard, GPG keys
