@@ -1,7 +1,6 @@
 # Contributing
 
-Thanks for helping. For how the code and the tests work, see the README's
-[Development](README.md#development) section.
+Thanks for helping.
 
 To report a vulnerability, follow [SECURITY.md](SECURITY.md) instead of
 opening an issue.
@@ -59,8 +58,11 @@ weekly.
 - **Every mutant gets caught.** If `make mutants` reports one that no test
   catches, add a test. Exclude it in `.cargo/mutants.toml` only when it can't
   change behaviour, and write down why.
-- **Tests go in the right layer.** A system test must start with a
-  `/// Gap:` line naming what no other layer covers (see the README).
+- **Tests go in the right layer.** Unit tests sit next to the code,
+  integration tests drive the binary with fakes (`tests/integration/`), e2e
+  tests use real `pass` and `gpg` (`tests/e2e/`). A system test
+  (`tests/system/`) must start with a `/// Gap:` line naming what no other
+  layer covers.
 - **Dependencies:** `make deny` checks licenses (MIT, Apache-2.0,
   Unicode-3.0), sources (crates.io only) and advisories. CI pins every
   GitHub Action to a commit SHA.
